@@ -1,7 +1,7 @@
 {
   "name": "WarmPulse 個人戰情與生活追蹤",
   "short_name": "WarmPulse",
-  "description": "溫暖科技感個人工作力、生活追蹤與台股自選股 PWA",
+  "description": "溫暖科技感個人工作力、生活追蹤、台股損益與記帳 PWA",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",

@@ -9,11 +9,11 @@
   <meta name="theme-color" content="#14110F" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <title>WarmPulse — 個人戰情與生活追蹤</title>
+  <title>WarmPulse V2.1 — 個人戰情與生活追蹤</title>
   <style>
     :root {
       --bg: #14110F;
-      --bg-elevated: rgba(36, 30, 26, 0.74);
+      --bg-elevated: rgba(36, 30, 26, 0.76);
       --border: rgba(242, 180, 109, 0.14);
       --border-strong: rgba(242, 180, 109, 0.30);
       --text: #F6EFE8;
@@ -43,17 +43,23 @@
       position: relative; z-index: 1; max-width: 460px; margin: 0 auto; min-height: 100vh;
       padding: calc(var(--safe-top) + 10px) 16px 104px;
     }
-    .header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 16px; }
+    .header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 16px; gap: 8px; }
     .header-title {
       font-size: 28px; font-weight: 700; letter-spacing: 0.5px;
       background: linear-gradient(135deg, #FFF7EE 0%, #F2B46D 100%);
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
     .header-sub { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
     .sync-pill {
-      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px;
       background: rgba(242, 180, 109, 0.10); border: 1px solid var(--border); font-size: 12px; color: var(--amber); cursor: pointer;
     }
+    .icon-pill {
+      width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+      background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border); color: var(--amber); font-size: 15px; cursor: pointer;
+    }
+    .icon-pill.active { background: rgba(242, 180, 109, 0.22); border-color: var(--amber); }
     .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 8px var(--teal); }
     .sync-dot.offline { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
 
@@ -62,11 +68,15 @@
       border: 1px solid var(--border); border-radius: 20px; padding: 16px; margin-bottom: 14px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
     }
-    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 6px; }
     .card-title { font-size: 12px; font-weight: 600; letter-spacing: 0.6px; color: var(--amber); text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
     .card-add-btn {
       background: rgba(242, 180, 109, 0.16); border: 1px solid rgba(242, 180, 109, 0.35); color: #FAD09A;
-      font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+      font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+    }
+    .card-tg-btn {
+      background: rgba(94, 194, 183, 0.15); border: 1px solid rgba(94, 194, 183, 0.35); color: #8AE3D8;
+      font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 999px; cursor: pointer; white-space: nowrap;
     }
     .badge {
       font-size: 11px; padding: 3px 8px; border-radius: 999px; background: rgba(242, 180, 109, 0.14);
@@ -85,14 +95,53 @@
     .kpi-num.teal { color: var(--teal); }
     .kpi-label { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
 
-    .weather-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    /* Weather & TDX Dual-Route PK */
+    .weather-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
     .weather-box { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 14px; padding: 10px 12px; }
     .weather-loc { font-size: 11px; color: var(--text-muted); }
     .weather-temp { font-size: 18px; font-weight: 700; margin-top: 2px; color: var(--text); }
     .weather-desc { font-size: 11px; color: var(--amber); margin-top: 3px; line-height: 1.35; }
-    .commute-bar { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-muted); padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
-    .status-green { color: var(--down); font-weight: 600; }
 
+    .tdx-panel {
+      background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(242, 180, 109, 0.16);
+      border-radius: 14px; padding: 11px 12px;
+    }
+    .tdx-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 6px; }
+    .tdx-title { font-size: 12px; font-weight: 600; color: var(--text); }
+    .tdx-routes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .tdx-route-box { background: rgba(0, 0, 0, 0.22); border-radius: 10px; padding: 8px 10px; border: 1px solid rgba(255, 255, 255, 0.05); }
+    .tdx-rname { font-size: 11px; color: var(--text-muted); margin-bottom: 3px; }
+    .tdx-rval { font-size: 14px; font-weight: 700; color: var(--text); }
+    .tdx-rsub { font-size: 11px; color: var(--amber); margin-top: 2px; }
+    .tdx-advice { font-size: 11.5px; color: #EBD8C3; line-height: 1.45; margin-bottom: 8px; }
+    .tdx-actions { display: flex; gap: 8px; }
+    .nav-map-btn {
+      flex: 1; text-align: center; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      background: linear-gradient(135deg, rgba(242, 180, 109, 0.24), rgba(217, 138, 70, 0.14));
+      border: 1px solid rgba(242, 180, 109, 0.40); color: #FAD09A; border-radius: 10px; padding: 7px 10px; font-size: 12px; font-weight: 600;
+    }
+
+    /* Portfolio Summary Dashboard */
+    .portfolio-card {
+      background: linear-gradient(135deg, rgba(48, 37, 29, 0.90) 0%, rgba(28, 22, 18, 0.88) 100%);
+      border: 1px solid var(--border-strong); border-radius: 20px; padding: 16px; margin-bottom: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+    }
+    .pf-main-row { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 12px; }
+    .pf-mv { font-size: 26px; font-weight: 800; letter-spacing: 0.3px; }
+    .pf-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+    .pf-cell-label { font-size: 11px; color: var(--text-muted); }
+    .pf-cell-val { font-size: 13.5px; font-weight: 700; margin-top: 2px; }
+
+    /* Expenses */
+    .exp-cat-row { margin-bottom: 9px; }
+    .exp-cat-row:last-child { margin-bottom: 0; }
+    .exp-cat-top { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+    .exp-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 2px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); cursor: pointer; }
+    .exp-row:last-child { border-bottom: none; }
+    .exp-amt { font-size: 15px; font-weight: 700; color: var(--amber); }
+
+    /* MIT Tasks */
     .task-item { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); cursor: pointer; }
     .task-item:last-child { border-bottom: none; }
     .checkbox { width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid var(--border-strong); display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.2s ease; }
@@ -133,16 +182,16 @@
     .btn-amber { background: linear-gradient(135deg, #F5C384, #D98A46); color: #1A1410; font-weight: 700; border: none; border-radius: 12px; padding: 10px 14px; font-size: 13px; cursor: pointer; white-space: nowrap; box-shadow: 0 4px 14px rgba(242, 180, 92, 0.25); }
     .btn-ghost { background: rgba(255, 255, 255, 0.06); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; font-size: 13px; cursor: pointer; }
     .dividend-banner { background: linear-gradient(90deg, rgba(242, 180, 109, 0.16), rgba(217, 138, 70, 0.06)); border: 1px solid var(--border-strong); border-radius: 14px; padding: 10px 12px; font-size: 12px; color: #F9D4A3; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
-    .stock-row { display: grid; grid-template-columns: 1.25fr 0.8fr 0.95fr; align-items: center; padding: 12px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); cursor: pointer; }
+    .stock-row { display: grid; grid-template-columns: 1.35fr 0.7fr 0.95fr; align-items: center; padding: 12px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); cursor: pointer; }
     .stock-row:last-child { border-bottom: none; }
     .stock-code { font-size: 15px; font-weight: 700; }
-    .stock-name { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .stock-name { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
     .stock-price { text-align: right; font-size: 15px; font-weight: 700; }
     .stock-pct { text-align: right; font-size: 12px; font-weight: 600; margin-top: 2px; }
     .up { color: var(--up); }
     .down { color: var(--down); }
 
-    /* Bottom Navigation — Lowered cleanly to bottom */
+    /* Bottom Navigation */
     .bottom-nav {
       position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
       width: calc(100% - 24px); max-width: 436px; height: 60px;
@@ -183,17 +232,20 @@
         <div id="pageTitle" class="header-title">TODAY</div>
         <div id="pageSub" class="header-sub">載入日期中...</div>
       </div>
-      <button class="sync-pill" onclick="syncWithGAS()">
-        <span id="syncDot" class="sync-dot offline"></span>
-        <span id="syncText">本機模式</span>
-      </button>
+      <div class="header-actions">
+        <button class="sync-pill" onclick="syncWithGAS()">
+          <span id="syncDot" class="sync-dot offline"></span>
+          <span id="syncText">本機模式</span>
+        </button>
+        <button id="settingsIconBtn" class="icon-pill" onclick="openSettingsTab()" title="設定">⚙️</button>
+      </div>
     </div>
 
     <!-- TAB 1: TODAY -->
     <section id="tab-today" class="tab-page active">
       <div class="card">
         <div class="card-header">
-          <div class="card-title">🌤️ 雙區氣象與通勤路況</div>
+          <div class="card-title">🌤️ 雙區氣象與 TDX 雙路線 PK</div>
           <span class="badge">三峽 ↔ 內湖</span>
         </div>
         <div class="weather-grid">
@@ -208,9 +260,29 @@
             <div class="weather-desc" id="wNeihuDesc">同步中...</div>
           </div>
         </div>
-        <div class="commute-bar">
-          <span>🚗 國三北上 ➔ 南港 ➔ 仁寶</span>
-          <span class="status-green">● 順暢約 38 分</span>
+
+        <!-- Feature 1: Live TDX Dual-Route PK -->
+        <div class="tdx-panel">
+          <div class="tdx-top">
+            <div class="tdx-title" id="tdxTitle">🚗 雙路線即時偵測中...</div>
+            <button class="card-add-btn" id="tdxToggleBtn" onclick="toggleTrafficMode()">切換早/晚</button>
+          </div>
+          <div class="tdx-routes">
+            <div class="tdx-route-box">
+              <div class="tdx-rname" id="tdxAName">🅰️ 主線</div>
+              <div class="tdx-rval" id="tdxAMins">-- 分鐘</div>
+              <div class="tdx-rsub" id="tdxASpeed">時速 -- km/h</div>
+            </div>
+            <div class="tdx-route-box">
+              <div class="tdx-rname" id="tdxBName">🅱️ 替代線</div>
+              <div class="tdx-rval" id="tdxBMins">-- 分鐘</div>
+              <div class="tdx-rsub" id="tdxBSpeed">時速 -- km/h</div>
+            </div>
+          </div>
+          <div class="tdx-advice" id="tdxAdvice">連上 GAS 後將即時抓取交通部 TDX 國道與台65線車速。</div>
+          <div class="tdx-actions">
+            <a id="tdxNavLink" class="nav-map-btn" href="https://www.google.com/maps/dir/?api=1&origin=新北市三峽區&destination=台北市內湖區瑞光路581號&waypoints=南港車站&travelmode=driving" target="_blank">🗺️ 開啟 Google Maps 避塞導航</a>
+          </div>
         </div>
       </div>
 
@@ -219,6 +291,7 @@
           <div class="card-title">🎯 今日核心焦點 (MIT)</div>
           <div style="display:flex; align-items:center; gap:6px;">
             <span id="mitCounter" class="badge">0/3</span>
+            <button class="card-tg-btn" onclick="pushMitToTelegram()">✈️ TG</button>
             <button class="card-add-btn" onclick="openQuickCapture('task')">＋ 新增</button>
           </div>
         </div>
@@ -234,27 +307,21 @@
       </div>
     </section>
 
-    <!-- TAB 2: TRACK (V2) -->
+    <!-- TAB 2: TRACK -->
     <section id="tab-track" class="tab-page">
       <div class="kpi-grid">
-        <div class="kpi-box">
-          <div class="kpi-num" id="kpiProjCount">0</div>
-          <div class="kpi-label">進行中專案</div>
-        </div>
-        <div class="kpi-box">
-          <div class="kpi-num urgent" id="kpiUrgentCount">0</div>
-          <div class="kpi-label">7天內到期</div>
-        </div>
-        <div class="kpi-box">
-          <div class="kpi-num teal" id="kpiFollowCount">0</div>
-          <div class="kpi-label">待回覆追蹤</div>
-        </div>
+        <div class="kpi-box"><div class="kpi-num" id="kpiProjCount">0</div><div class="kpi-label">進行中專案</div></div>
+        <div class="kpi-box"><div class="kpi-num urgent" id="kpiUrgentCount">0</div><div class="kpi-label">7天內到期</div></div>
+        <div class="kpi-box"><div class="kpi-num teal" id="kpiFollowCount">0</div><div class="kpi-label">待回覆追蹤</div></div>
       </div>
 
       <div class="card">
         <div class="card-header">
           <div class="card-title">⏳ 日期倒數與到期提醒</div>
-          <button class="card-add-btn" onclick="openQuickCapture('reminder')">＋ 新增提醒</button>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button class="card-tg-btn" onclick="pushRemindersToTelegram()">✈️ 推播 TG</button>
+            <button class="card-add-btn" onclick="openQuickCapture('reminder')">＋ 新增</button>
+          </div>
         </div>
         <div class="filter-pills" id="reminderFilterPills">
           <button class="pill-btn active" onclick="setReminderFilter('ALL', this)">全部</button>
@@ -284,8 +351,39 @@
       </div>
     </section>
 
-    <!-- TAB 3: WATCHLIST -->
+    <!-- TAB 3: WATCHLIST & PORTFOLIO DASHBOARD -->
     <section id="tab-watchlist" class="tab-page">
+      <div class="portfolio-card">
+        <div class="card-header" style="margin-bottom:8px;">
+          <div class="card-title">💼 全持股總損益儀表板</div>
+          <span id="pfHoldCount" class="badge">0 檔持股</span>
+        </div>
+        <div class="pf-main-row">
+          <div>
+            <div style="font-size:11px; color:var(--text-muted);">總庫存市值 (NT$)</div>
+            <div id="pfMarketValue" class="pf-mv">NT$0</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:11px; color:var(--text-muted);">累積未實現損益</div>
+            <div id="pfTotalPnl" style="font-size:16px; font-weight:800;">--</div>
+          </div>
+        </div>
+        <div class="pf-grid">
+          <div>
+            <div class="pf-cell-label">總投入成本</div>
+            <div id="pfTotalCost" class="pf-cell-val">NT$0</div>
+          </div>
+          <div>
+            <div class="pf-cell-label">總報酬率</div>
+            <div id="pfReturnPct" class="pf-cell-val">0.00%</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="pf-cell-label">當日預估損益</div>
+            <div id="pfDayPnl" class="pf-cell-val">NT$0</div>
+          </div>
+        </div>
+      </div>
+
       <div class="search-bar">
         <input id="stockAddInput" class="input" type="text" placeholder="輸入台股代號新增 (例: 2330)" />
         <button class="btn-amber" onclick="addCustomStock()">＋ 新增</button>
@@ -296,14 +394,63 @@
       </div>
       <div class="card" style="padding: 8px 14px;">
         <div class="card-header" style="padding-top: 6px;">
-          <div class="card-title">📈 台股自選清單（點選看五檔與筆記）</div>
+          <div class="card-title">📈 台股自選清單（點選填寫張數與筆記）</div>
           <span id="stockCountBadge" class="badge">8 檔</span>
         </div>
         <div id="stockList"></div>
       </div>
     </section>
 
-    <!-- TAB 4: SETTINGS -->
+    <!-- TAB 4: EXPENSES -->
+    <section id="tab-expenses" class="tab-page">
+      <div class="portfolio-card">
+        <div class="card-header" style="margin-bottom:8px;">
+          <div class="card-title">💰 本月開銷總覽</div>
+          <span id="expMonthBadge" class="badge">----/--</span>
+        </div>
+        <div class="pf-main-row" style="margin-bottom:10px;">
+          <div>
+            <div style="font-size:11px; color:var(--text-muted);">本月累積支出</div>
+            <div id="expMonthTotal" class="pf-mv" style="color:var(--amber);">NT$0</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:11px; color:var(--text-muted);">今日支出</div>
+            <div id="expTodayTotal" style="font-size:16px; font-weight:700;">NT$0</div>
+          </div>
+        </div>
+        <div id="expCatBars"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">⚡ 3 秒快速記一筆</div>
+        </div>
+        <div class="field-grid" style="margin-bottom:8px;">
+          <input id="quickExpAmt" class="input" type="number" inputmode="numeric" placeholder="金額 (例: 165)" />
+          <select id="quickExpCat" class="input">
+            <option value="餐飲">🍜 餐飲</option>
+            <option value="交通">🚗 交通</option>
+            <option value="購物">🛒 購物</option>
+            <option value="帳單">🧾 帳單</option>
+            <option value="雜支">☕ 娛樂雜支</option>
+          </select>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <input id="quickExpNote" class="input" placeholder="備註（例：內湖午餐 / 加油）" />
+          <button class="btn-amber" onclick="addInlineExpense()">記帳</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📒 近期開銷流水帳（自動寫入 Google Sheets）</div>
+          <span id="expCountBadge" class="badge">0 筆</span>
+        </div>
+        <div id="expenseList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: SETTINGS -->
     <section id="tab-settings" class="tab-page">
       <div class="card">
         <div class="card-header">
@@ -311,10 +458,11 @@
         </div>
         <label class="field-label">貼上您的 GAS Web App (/exec) 網址：</label>
         <input id="gasUrlInput" class="input" style="width:100%; margin-bottom:10px;" placeholder="https://script.google.com/macros/s/.../exec" />
-        <div style="display:flex; gap:8px;">
+        <div style="display:flex; gap:8px; margin-bottom:8px;">
           <button class="btn-amber" style="flex:1;" onclick="saveGasUrlAndSync()">儲存並立即同步</button>
-          <button class="btn-ghost" onclick="pushStateToGAS()">上傳本機資料</button>
+          <button class="btn-ghost" onclick="pushStateToGAS()">上傳本機</button>
         </div>
+        <button class="btn-ghost" style="width:100%;" onclick="restoreFromCloud()">☁️ 從 Google Sheets 雲端還原紀錄</button>
       </div>
       <div class="card">
         <div class="card-header"><div class="card-title">📱 iPhone 15 Pro 運作狀態</div></div>
@@ -333,23 +481,24 @@
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="today" onclick="switchTab('today', this)"><span class="nav-icon">☀️</span><span>今日</span></button>
     <button class="nav-btn" data-tab="track" onclick="switchTab('track', this)"><span class="nav-icon">🔥</span><span>追蹤</span></button>
-    <div class="fab-wrap"><button class="fab" onclick="openQuickCapture('reminder')">＋</button></div>
+    <div class="fab-wrap"><button class="fab" onclick="openQuickCapture('expense')">＋</button></div>
     <button class="nav-btn" data-tab="watchlist" onclick="switchTab('watchlist', this)"><span class="nav-icon">📈</span><span>自選股</span></button>
-    <button class="nav-btn" data-tab="settings" onclick="switchTab('settings', this)"><span class="nav-icon">⚙️</span><span>設定</span></button>
+    <button class="nav-btn" data-tab="expenses" onclick="switchTab('expenses', this)"><span class="nav-icon">💰</span><span>記帳</span></button>
   </nav>
 
   <div id="quickModal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'quickModal')">
     <div class="sheet">
       <div class="sheet-handle"></div>
-      <div class="card-title" style="margin-bottom:12px;">⚡ 新增追蹤項目</div>
-      <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:14px;">
-        <button id="qcTypeReminder" class="btn-amber" style="padding:8px 4px; font-size:12px;" onclick="setQcType('reminder')">日期提醒</button>
-        <button id="qcTypeProj" class="btn-ghost" style="padding:8px 4px; font-size:12px;" onclick="setQcType('proj')">專案進度</button>
-        <button id="qcTypeFollowup" class="btn-ghost" style="padding:8px 4px; font-size:12px;" onclick="setQcType('followup')">待回覆</button>
-        <button id="qcTypeTask" class="btn-ghost" style="padding:8px 4px; font-size:12px;" onclick="setQcType('task')">今日焦點</button>
+      <div class="card-title" style="margin-bottom:12px;">⚡ 秒速新增 (Quick Capture)</div>
+      <div style="display:grid; grid-template-columns:repeat(5,1fr); gap:5px; margin-bottom:14px;">
+        <button id="qcTypeExpense" class="btn-amber" style="padding:8px 2px; font-size:11px;" onclick="setQcType('expense')">記一筆</button>
+        <button id="qcTypeReminder" class="btn-ghost" style="padding:8px 2px; font-size:11px;" onclick="setQcType('reminder')">日期提醒</button>
+        <button id="qcTypeProj" class="btn-ghost" style="padding:8px 2px; font-size:11px;" onclick="setQcType('proj')">專案</button>
+        <button id="qcTypeFollowup" class="btn-ghost" style="padding:8px 2px; font-size:11px;" onclick="setQcType('followup')">待回覆</button>
+        <button id="qcTypeTask" class="btn-ghost" style="padding:8px 2px; font-size:11px;" onclick="setQcType('task')">今日焦點</button>
       </div>
-      <label class="field-label" id="qcLabel1">標題名稱</label>
-      <input id="qcInput1" class="input" style="width:100%; margin-bottom:10px;" placeholder="例：信用卡繳費" />
+      <label class="field-label" id="qcLabel1">內容</label>
+      <input id="qcInput1" class="input" style="width:100%; margin-bottom:10px;" />
       <div id="qcExtraFields"></div>
       <button class="btn-amber" style="width:100%; padding:12px; margin-top:6px;" onclick="submitQuickCapture()">確認加入</button>
     </div>
@@ -423,6 +572,7 @@
         { id: 3, text: '下班後運動 45 分鐘', tag: 'Life', done: false }
       ],
       meetings: [],
+      traffic: null,
       projects: [
         { id: 1, name: 'Q4 產品量產專案追蹤', progress: 78, dueDate: addDaysFromToday(14) },
         { id: 2, name: '個人年度理財與配置檢視', progress: 45, dueDate: addDaysFromToday(30) }
@@ -436,6 +586,10 @@
       followups: [
         { id: 1, person: '供應商 PM', topic: '確認新料件交期與報價單', dueDate: addDaysFromToday(1) },
         { id: 2, person: 'RD 團隊', topic: 'PF Review 測試數據回報', dueDate: addDaysFromToday(3) }
+      ],
+      expenses: [
+        { id: 1, date: addDaysFromToday(0), category: '餐飲', amount: 165, note: '內湖午餐便當' },
+        { id: 2, date: addDaysFromToday(0), category: '交通', amount: 85, note: '國道通勤過路費' }
       ],
       stockCodes: ['2324', '2312', '00882', '3481', '2002', '1727', '3176', '5452'],
       stocks: [
@@ -455,15 +609,19 @@
     };
 
     let state = loadState();
-    let qcType = 'reminder';
+    let qcType = 'expense';
     let reminderFilter = 'ALL';
     let activeStockCode = null;
+    let currentTrafficMode = (new Date().getHours() < 12) ? 'morning' : 'evening';
+    let lastCloudSavedState = null;
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('warmpulse_state_v1');
         if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
-        return Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), JSON.parse(raw));
+        const merged = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), JSON.parse(raw));
+        if (!Array.isArray(merged.expenses)) merged.expenses = DEFAULT_STATE.expenses;
+        return merged;
       } catch (e) {
         return JSON.parse(JSON.stringify(DEFAULT_STATE));
       }
@@ -492,21 +650,113 @@
       document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
       document.getElementById('tab-' + tab).classList.add('active');
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      const titles = { today: 'TODAY', track: 'TRACK', watchlist: 'WATCHLIST', settings: 'SETTINGS' };
+      document.getElementById('settingsIconBtn').classList.remove('active');
+      if (btn) btn.classList.add('active');
+      const titles = { today: 'TODAY', track: 'TRACK', watchlist: 'WATCHLIST', expenses: 'EXPENSES', settings: 'SETTINGS' };
       document.getElementById('pageTitle').textContent = titles[tab] || 'WARMPULSE';
+    }
+
+    function openSettingsTab() {
+      switchTab('settings', null);
+      document.getElementById('settingsIconBtn').classList.add('active');
     }
 
     function renderAll() {
       formatDateHeader();
+      renderTraffic();
       renderTasks();
       renderMeetings();
       renderTrackKpis();
       renderReminders();
       renderProjects();
       renderFollowups();
+      renderPortfolioSummary();
       renderStocks();
+      renderExpenses();
       renderPwaStatus();
+    }
+
+    function renderTraffic() {
+      const t = state.traffic;
+      if (!t) {
+        document.getElementById('tdxTitle').textContent = currentTrafficMode === 'morning' ? '🚗 上班雙路線 PK（待同步）' : '🌆 下班雙路線 PK（待同步）';
+        return;
+      }
+      currentTrafficMode = t.mode || currentTrafficMode;
+      document.getElementById('tdxTitle').textContent = (t.mode === 'morning' ? '🚗 ' : '🌆 ') + (t.title || 'TDX 雙路線 PK');
+      document.getElementById('tdxToggleBtn').textContent = t.mode === 'morning' ? '看下班路況' : '看上班路況';
+      if (t.routeA) {
+        document.getElementById('tdxAName').textContent = `🅰️ ${t.routeA.name}`;
+        document.getElementById('tdxAMins').textContent = `${t.routeA.light} 約 ${t.routeA.mins} 分`;
+        document.getElementById('tdxASpeed').textContent = `平均 ${t.routeA.speed} km/h`;
+      }
+      if (t.routeB) {
+        document.getElementById('tdxBName').textContent = `🅱️ ${t.routeB.name}`;
+        document.getElementById('tdxBMins').textContent = `${t.routeB.light} 約 ${t.routeB.mins} 分`;
+        document.getElementById('tdxBSpeed').textContent = `平均 ${t.routeB.speed} km/h`;
+      }
+      if (t.advice) document.getElementById('tdxAdvice').textContent = '🚦 ' + t.advice;
+      if (t.navUrl) document.getElementById('tdxNavLink').href = t.navUrl;
+    }
+
+    async function toggleTrafficMode() {
+      const url = localStorage.getItem(GAS_URL_KEY);
+      currentTrafficMode = (currentTrafficMode === 'morning') ? 'evening' : 'morning';
+      if (!url) { showToast('請先在設定頁貼上 GAS 網址'); return; }
+      document.getElementById('tdxTitle').textContent = '⏳ 正在向 TDX 查詢即時車速...';
+      try {
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(`${url}${sep}action=pwa_traffic&mode=${currentTrafficMode}`);
+        const data = await res.json();
+        if (data.ok && data.traffic) {
+          state.traffic = data.traffic;
+          saveState(false);
+          renderTraffic();
+          showToast('✅ 已更新 TDX 雙路線路況');
+        }
+      } catch (e) {
+        showToast('TDX 連線異常，請稍後再試');
+      }
+    }
+
+    async function pushToTelegram(title, message) {
+      const url = localStorage.getItem(GAS_URL_KEY);
+      if (!url) { showToast('請先在設定頁連上 GAS'); return; }
+      try {
+        await fetch(url, {
+          method: 'POST', mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ source: 'warmpulse_pwa', action: 'push_telegram', title, message })
+        });
+        showToast('✈️ 已發送提醒至 Telegram @PopOutRoBot');
+      } catch (e) {
+        showToast('轉寄失敗，請確認網路連線');
+      }
+    }
+
+    function pushMitToTelegram() {
+      const undone = state.tasks.filter(t => !t.done);
+      if (!undone.length) { showToast('今日焦點已全部完成！'); return; }
+      const msg = undone.map(t => `• [${t.tag}] ${t.text}`).join('\n');
+      pushToTelegram('🎯 WarmPulse 今日未完成焦點 (MIT)', msg);
+    }
+
+    function pushRemindersToTelegram() {
+      const urgent = state.reminders
+        .filter(r => getDaysDiffFromPhoneToday(r.dueDate) <= 7)
+        .sort((a, b) => getDaysDiffFromPhoneToday(a.dueDate) - getDaysDiffFromPhoneToday(b.dueDate));
+      const fups = state.followups.filter(f => getDaysDiffFromPhoneToday(f.dueDate) <= 7);
+      const lines = [];
+      urgent.forEach(r => {
+        const b = formatCountdownBadge(r.dueDate);
+        lines.push(`• [${r.category}] <b>${r.title}</b> — ${b.text} (${r.dueDate})${r.note ? ' ' + r.note : ''}`);
+      });
+      fups.forEach(f => {
+        const b = formatCountdownBadge(f.dueDate);
+        lines.push(`• [待回覆/${f.person}] <b>${f.topic}</b> — ${b.text}`);
+      });
+      if (!lines.length) { showToast('7 天內無即將到期項目'); return; }
+      pushToTelegram('🔔 WarmPulse 近期到期與待回覆提醒', lines.join('\n'));
     }
 
     function renderTasks() {
@@ -525,7 +775,6 @@
         </div>
       `).join('');
     }
-
     function toggleTask(id) {
       const t = state.tasks.find(x => x.id === id);
       if (t) { t.done = !t.done; saveState(true); renderTasks(); }
@@ -539,14 +788,7 @@
       }
       box.innerHTML = state.meetings.map(m => {
         const cleanLoc = (m.location || '').replace(/\\,/g, ',');
-        return `
-          <div class="tl-item">
-            <div class="tl-dot"></div>
-            <div class="tl-time">${m.time}</div>
-            <div class="tl-title">${m.title}</div>
-            <div class="tl-loc">${cleanLoc}</div>
-          </div>
-        `;
+        return `<div class="tl-item"><div class="tl-dot"></div><div class="tl-time">${m.time}</div><div class="tl-title">${m.title}</div><div class="tl-loc">${cleanLoc}</div></div>`;
       }).join('');
     }
 
@@ -555,21 +797,18 @@
       document.getElementById('kpiUrgentCount').textContent = state.reminders.filter(r => getDaysDiffFromPhoneToday(r.dueDate) <= 7).length;
       document.getElementById('kpiFollowCount').textContent = state.followups.length;
     }
-
     function setReminderFilter(cat, btn) {
       reminderFilter = cat;
       document.querySelectorAll('#reminderFilterPills .pill-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       renderReminders();
     }
-
     function renderReminders() {
       const box = document.getElementById('reminderList');
       const list = (reminderFilter === 'ALL' ? state.reminders : state.reminders.filter(r => r.category === reminderFilter))
-        .slice()
-        .sort((a, b) => getDaysDiffFromPhoneToday(a.dueDate) - getDaysDiffFromPhoneToday(b.dueDate));
+        .slice().sort((a, b) => getDaysDiffFromPhoneToday(a.dueDate) - getDaysDiffFromPhoneToday(b.dueDate));
       if (!list.length) {
-        box.innerHTML = '<div style="font-size:13px; color:var(--text-muted); padding:10px 0;">此分類目前沒有提醒，點右上角「＋ 新增提醒」</div>';
+        box.innerHTML = '<div style="font-size:13px; color:var(--text-muted); padding:10px 0;">此分類目前沒有提醒，點右上角「＋ 新增」</div>';
         return;
       }
       box.innerHTML = list.map(r => {
@@ -581,18 +820,15 @@
               <div class="reminder-sub">到期日：${r.dueDate}${r.note ? ' ｜ ' + r.note : ''}</div>
             </div>
             <span class="badge ${b.cls}">${b.text}</span>
-          </div>
-        `;
+          </div>`;
       }).join('');
     }
-
     function completeReminder(id) {
       const target = state.reminders.find(r => r.id === id);
       if (!target || !confirm(`將「${target.title}」標記為已完成並移除？`)) return;
       state.reminders = state.reminders.filter(r => r.id !== id);
       saveState(true); renderTrackKpis(); renderReminders(); showToast('已標記完成');
     }
-
     function renderProjects() {
       const box = document.getElementById('projectList');
       if (!state.projects.length) {
@@ -614,28 +850,19 @@
                 <button class="mini-btn" style="color:#FF8C8C;" onclick="deleteProject(${p.id})">✕</button>
               </div>
             </div>
-            <div class="proj-track" onclick="bumpProject(${p.id}, 10)">
-              <div class="proj-fill" style="width:${p.progress}%"></div>
-            </div>
-          </div>
-        `;
+            <div class="proj-track" onclick="bumpProject(${p.id}, 10)"><div class="proj-fill" style="width:${p.progress}%"></div></div>
+          </div>`;
       }).join('');
     }
-
     function bumpProject(id, step) {
       const p = state.projects.find(x => x.id === id);
-      if (p) {
-        p.progress = p.progress >= 100 ? 0 : Math.min(100, p.progress + step);
-        saveState(true); renderTrackKpis(); renderProjects();
-      }
+      if (p) { p.progress = p.progress >= 100 ? 0 : Math.min(100, p.progress + step); saveState(true); renderTrackKpis(); renderProjects(); }
     }
-
     function deleteProject(id) {
       if (!confirm('確定刪除此專案？')) return;
       state.projects = state.projects.filter(x => x.id !== id);
       saveState(true); renderTrackKpis(); renderProjects(); showToast('已刪除專案');
     }
-
     function renderFollowups() {
       const box = document.getElementById('followupList');
       if (!state.followups.length) {
@@ -652,11 +879,9 @@
               <div class="reminder-sub">對象：${f.person} ｜ 追蹤日：${f.dueDate}</div>
             </div>
             <span class="badge ${b.cls}">${b.text}</span>
-          </div>
-        `;
+          </div>`;
       }).join('');
     }
-
     function completeFollowup(id) {
       const target = state.followups.find(x => x.id === id);
       if (!target || !confirm(`已收到「${target.person}」回覆並結案？`)) return;
@@ -664,10 +889,50 @@
       saveState(true); renderTrackKpis(); renderFollowups(); showToast('已結案移除');
     }
 
+    function renderPortfolioSummary() {
+      let totalMV = 0, totalCost = 0, totalDayPnl = 0, holdCount = 0;
+      state.stocks.forEach(s => {
+        const n = state.stockNotes[s.code];
+        if (!n) return;
+        const cost = parseFloat(n.cost);
+        const shares = parseFloat(n.shares);
+        if (cost > 0 && shares > 0 && s.price > 0) {
+          holdCount++;
+          totalMV += s.price * shares * 1000;
+          totalCost += cost * shares * 1000;
+          totalDayPnl += (Number(s.change) || 0) * shares * 1000;
+        }
+      });
+      const totalPnl = totalMV - totalCost;
+      const returnPct = totalCost > 0 ? (totalPnl / totalCost) * 100 : 0;
+
+      document.getElementById('pfHoldCount').textContent = `${holdCount} 檔持股`;
+      document.getElementById('pfMarketValue').textContent = `NT$${Math.round(totalMV).toLocaleString()}`;
+      document.getElementById('pfTotalCost').textContent = `NT$${Math.round(totalCost).toLocaleString()}`;
+
+      const pnlEl = document.getElementById('pfTotalPnl');
+      const pctEl = document.getElementById('pfReturnPct');
+      const dayEl = document.getElementById('pfDayPnl');
+      if (holdCount === 0) {
+        pnlEl.className = ''; pnlEl.textContent = '請點個股填張數';
+        pctEl.className = 'pf-cell-val'; pctEl.textContent = '--';
+        dayEl.className = 'pf-cell-val'; dayEl.textContent = '--';
+      } else {
+        const cls = totalPnl >= 0 ? 'up' : 'down';
+        pnlEl.className = cls;
+        pnlEl.textContent = `${totalPnl >= 0 ? '+' : ''}NT$${Math.round(totalPnl).toLocaleString()}`;
+        pctEl.className = `pf-cell-val ${cls}`;
+        pctEl.textContent = `${returnPct >= 0 ? '+' : ''}${returnPct.toFixed(2)}%`;
+        const dCls = totalDayPnl >= 0 ? 'up' : 'down';
+        dayEl.className = `pf-cell-val ${dCls}`;
+        dayEl.textContent = `${totalDayPnl >= 0 ? '+' : ''}NT$${Math.round(totalDayPnl).toLocaleString()}`;
+      }
+    }
+
     function sparklineSvg(isUp) {
       const color = isUp ? '#F06464' : '#4CC38A';
       const path = isUp ? 'M2,22 L12,18 L22,20 L34,11 L46,14 L58,6 L70,8' : 'M2,8 L14,11 L24,9 L36,16 L48,14 L60,21 L70,19';
-      return `<svg width="72" height="28" viewBox="0 0 72 28"><path d="${path}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      return `<svg width="64" height="26" viewBox="0 0 72 28"><path d="${path}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     }
 
     function renderStocks() {
@@ -677,13 +942,18 @@
       }
       document.getElementById('stockList').innerHTML = state.stocks.map(s => {
         const isUp = s.changePct >= 0;
+        const n = state.stockNotes[s.code];
+        let holdSub = `量 ${s.volume || '--'} 張`;
+        if (n && parseFloat(n.shares) > 0 && parseFloat(n.cost) > 0 && s.price > 0) {
+          const pnl = Math.round((s.price - parseFloat(n.cost)) * parseFloat(n.shares) * 1000);
+          holdSub = `持有 ${n.shares} 張・<span class="${pnl >= 0 ? 'up' : 'down'}">${pnl >= 0 ? '+' : ''}${pnl.toLocaleString()}</span>`;
+        }
         return `
           <div class="stock-row" onclick="openStockDetail('${s.code}')">
-            <div><div class="stock-code">${s.code} <span style="font-weight:500; font-size:13px;">${s.name}</span></div><div class="stock-name">量 ${s.volume || '--'} 張</div></div>
+            <div><div class="stock-code">${s.code} <span style="font-weight:500; font-size:13px;">${s.name}</span></div><div class="stock-name">${holdSub}</div></div>
             <div style="display:flex; justify-content:center;">${sparklineSvg(isUp)}</div>
             <div><div class="stock-price">NT$${Number(s.price).toFixed(2)}</div><div class="stock-pct ${isUp ? 'up' : 'down'}">${isUp ? '+' : ''}${Number(s.changePct).toFixed(2)}%</div></div>
-          </div>
-        `;
+          </div>`;
       }).join('');
     }
 
@@ -694,7 +964,7 @@
       if (state.stockCodes.includes(code)) { showToast(`${code} 已在自選清單中`); return; }
       state.stockCodes.unshift(code);
       state.stocks.unshift({ code, name: '待同步報價', price: 0, change: 0, changePct: 0, high: 0, low: 0, volume: 0, bids: [], asks: [] });
-      input.value = ''; saveState(true); renderStocks(); showToast(`已新增 ${code}，同步中...`);
+      input.value = ''; saveState(true); renderPortfolioSummary(); renderStocks(); showToast(`已新增 ${code}，同步中...`);
       if (localStorage.getItem(GAS_URL_KEY)) syncWithGAS();
     }
 
@@ -738,17 +1008,76 @@
         cost: document.getElementById('sdCost').value, shares: document.getElementById('sdShares').value,
         target: document.getElementById('sdTarget').value, stop: document.getElementById('sdStop').value, note: document.getElementById('sdNote').value
       };
-      saveState(true); document.getElementById('stockModal').classList.remove('open'); showToast(`已儲存 ${activeStockCode} 筆記`);
+      saveState(true); renderPortfolioSummary(); renderStocks();
+      document.getElementById('stockModal').classList.remove('open'); showToast(`已更新 ${activeStockCode} 持股與總損益`);
     }
 
     function removeCurrentStock() {
       if (!activeStockCode || !confirm(`確定要從自選股移除 ${activeStockCode}？`)) return;
       state.stockCodes = state.stockCodes.filter(c => c !== activeStockCode);
       state.stocks = state.stocks.filter(s => s.code !== activeStockCode);
-      saveState(true); renderStocks(); document.getElementById('stockModal').classList.remove('open'); showToast(`已移除 ${activeStockCode}`);
+      saveState(true); renderPortfolioSummary(); renderStocks();
+      document.getElementById('stockModal').classList.remove('open'); showToast(`已移除 ${activeStockCode}`);
     }
 
-    function openQuickCapture(defaultType = 'reminder') {
+    function renderExpenses() {
+      const todayStr = addDaysFromToday(0);
+      const thisMonth = todayStr.slice(0, 7);
+      document.getElementById('expMonthBadge').textContent = thisMonth;
+
+      const monthItems = state.expenses.filter(e => (e.date || '').startsWith(thisMonth));
+      const monthTotal = monthItems.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+      const todayTotal = state.expenses.filter(e => e.date === todayStr).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+
+      document.getElementById('expMonthTotal').textContent = `NT$${monthTotal.toLocaleString()}`;
+      document.getElementById('expTodayTotal').textContent = `NT$${todayTotal.toLocaleString()}`;
+      document.getElementById('expCountBadge').textContent = `${state.expenses.length} 筆`;
+
+      const catMap = {};
+      monthItems.forEach(e => { catMap[e.category] = (catMap[e.category] || 0) + (Number(e.amount) || 0); });
+      const catEntries = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+      document.getElementById('expCatBars').innerHTML = catEntries.length
+        ? catEntries.map(([cat, amt]) => {
+            const pct = monthTotal > 0 ? Math.round((amt / monthTotal) * 100) : 0;
+            return `
+              <div class="exp-cat-row">
+                <div class="exp-cat-top"><span>${cat}</span><span>NT$${amt.toLocaleString()} (${pct}%)</span></div>
+                <div class="proj-track" style="height:6px;"><div class="proj-fill" style="width:${pct}%"></div></div>
+              </div>`;
+          }).join('')
+        : '<div style="font-size:12px; color:var(--text-muted);">本月尚無支出紀錄</div>';
+
+      const sorted = state.expenses.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id);
+      document.getElementById('expenseList').innerHTML = sorted.length
+        ? sorted.slice(0, 30).map(e => `
+            <div class="exp-row" onclick="deleteExpense(${e.id})">
+              <div>
+                <div class="reminder-title">[${e.category}] ${e.note || e.category}</div>
+                <div class="reminder-sub">${e.date}・點擊刪除</div>
+              </div>
+              <div class="exp-amt">-NT$${Number(e.amount).toLocaleString()}</div>
+            </div>`).join('')
+        : '<div style="font-size:13px; color:var(--text-muted); padding:8px 0;">尚無開銷紀錄</div>';
+    }
+
+    function addInlineExpense() {
+      const amt = parseFloat(document.getElementById('quickExpAmt').value);
+      const cat = document.getElementById('quickExpCat').value;
+      const note = document.getElementById('quickExpNote').value.trim();
+      if (!amt || amt <= 0) { showToast('請輸入正確金額'); return; }
+      state.expenses.unshift({ id: Date.now(), date: addDaysFromToday(0), category: cat, amount: Math.round(amt), note: note || cat });
+      document.getElementById('quickExpAmt').value = '';
+      document.getElementById('quickExpNote').value = '';
+      saveState(true); renderExpenses(); showToast(`💰 已記帳 NT$${Math.round(amt)} 並同步`);
+    }
+
+    function deleteExpense(id) {
+      if (!confirm('確定刪除這筆開銷紀錄？')) return;
+      state.expenses = state.expenses.filter(e => e.id !== id);
+      saveState(true); renderExpenses(); showToast('已刪除並同步');
+    }
+
+    function openQuickCapture(defaultType = 'expense') {
       document.getElementById('qcInput1').value = '';
       setQcType(defaultType);
       document.getElementById('quickModal').classList.add('open');
@@ -756,44 +1085,54 @@
 
     function setQcType(type) {
       qcType = type;
-      const map = { reminder: 'qcTypeReminder', proj: 'qcTypeProj', followup: 'qcTypeFollowup', task: 'qcTypeTask' };
+      const map = { expense: 'qcTypeExpense', reminder: 'qcTypeReminder', proj: 'qcTypeProj', followup: 'qcTypeFollowup', task: 'qcTypeTask' };
       Object.entries(map).forEach(([k, id]) => {
         const el = document.getElementById(id);
         el.className = (k === type) ? 'btn-amber' : 'btn-ghost';
-        el.style.padding = '8px 4px'; el.style.fontSize = '12px';
+        el.style.padding = '8px 2px'; el.style.fontSize = '11px';
       });
       const extra = document.getElementById('qcExtraFields');
-      if (type === 'reminder') {
-        document.getElementById('qcLabel1').textContent = '提醒事項名稱';
-        document.getElementById('qcInput1').placeholder = '例：信用卡繳費 / 濾心更換 / 親友生日';
+      const input1 = document.getElementById('qcInput1');
+      input1.type = 'text';
+
+      if (type === 'expense') {
+        document.getElementById('qcLabel1').textContent = '消費金額 (NT$)';
+        input1.type = 'number';
+        input1.placeholder = '例：165';
         extra.innerHTML = `
           <div class="field-grid">
-            <div><label class="field-label">到期日期（自動對照手機時間）</label><input id="qcDate" class="input" style="width:100%;" type="date" value="${addDaysFromToday(7)}" /></div>
+            <div><label class="field-label">支出分類</label><select id="qcCat" class="input" style="width:100%;"><option value="餐飲">🍜 餐飲</option><option value="交通">🚗 交通</option><option value="購物">🛒 購物</option><option value="帳單">🧾 帳單</option><option value="雜支">☕ 娛樂雜支</option></select></div>
+            <div><label class="field-label">消費日期</label><input id="qcDate" class="input" style="width:100%;" type="date" value="${addDaysFromToday(0)}" /></div>
+          </div>
+          <label class="field-label">備註（選填）</label><input id="qcNote" class="input" style="width:100%; margin-bottom:10px;" placeholder="例：內湖咖啡 / 加油" />`;
+      } else if (type === 'reminder') {
+        document.getElementById('qcLabel1').textContent = '提醒事項名稱';
+        input1.placeholder = '例：信用卡繳費 / 濾心更換 / 親友生日';
+        extra.innerHTML = `
+          <div class="field-grid">
+            <div><label class="field-label">到期日期</label><input id="qcDate" class="input" style="width:100%;" type="date" value="${addDaysFromToday(7)}" /></div>
             <div><label class="field-label">分類</label><select id="qcCat" class="input" style="width:100%;"><option value="帳單">🧾 帳單</option><option value="保養">🚗 保養耗材</option><option value="包裹">📦 包裹取貨</option><option value="重要日">🎂 重要日期</option><option value="工作">💼 工作死線</option></select></div>
           </div>
-          <label class="field-label">金額或備註（選填）</label><input id="qcNote" class="input" style="width:100%; margin-bottom:10px;" placeholder="例：NT$5,200 / 7-11 取貨" />
-        `;
+          <label class="field-label">金額或備註（選填）</label><input id="qcNote" class="input" style="width:100%; margin-bottom:10px;" placeholder="例：NT$5,200 / 7-11 取貨" />`;
       } else if (type === 'proj') {
         document.getElementById('qcLabel1').textContent = '工作或個人專案名稱';
-        document.getElementById('qcInput1').placeholder = '例：Q1 新機種導入計畫';
+        input1.placeholder = '例：Q1 新機種導入計畫';
         extra.innerHTML = `
           <div class="field-grid">
-            <div><label class="field-label">目標完成日（選填）</label><input id="qcDate" class="input" style="width:100%;" type="date" value="${addDaysFromToday(14)}" /></div>
+            <div><label class="field-label">目標完成日</label><input id="qcDate" class="input" style="width:100%;" type="date" value="${addDaysFromToday(14)}" /></div>
             <div><label class="field-label">目前進度 %</label><input id="qcProg" class="input" style="width:100%;" type="number" min="0" max="100" value="10" /></div>
-          </div>
-        `;
+          </div>`;
       } else if (type === 'followup') {
         document.getElementById('qcLabel1').textContent = '追蹤事項內容';
-        document.getElementById('qcInput1').placeholder = '例：確認樣品出貨進度';
+        input1.placeholder = '例：確認樣品出貨進度';
         extra.innerHTML = `
           <div class="field-grid">
             <div><label class="field-label">對象（等誰回覆）</label><input id="qcPerson" class="input" style="width:100%;" placeholder="例：王經理 / 廠商" /></div>
             <div><label class="field-label">預計追蹤日</label><input id="qcDate" class="input" style="width:100%;" type="date" value="${addDaysFromToday(2)}" /></div>
-          </div>
-        `;
+          </div>`;
       } else {
         document.getElementById('qcLabel1').textContent = '今日焦點任務內容';
-        document.getElementById('qcInput1').placeholder = '例：整理明日會議簡報';
+        input1.placeholder = '例：整理明日會議簡報';
         extra.innerHTML = `<label class="field-label">標籤分類</label><select id="qcTag" class="input" style="width:100%; margin-bottom:10px;"><option value="Work">Work（工作）</option><option value="Life">Life（生活）</option></select>`;
       }
     }
@@ -801,7 +1140,11 @@
     function submitQuickCapture() {
       const v1 = document.getElementById('qcInput1').value.trim();
       if (!v1) { showToast('請輸入內容'); return; }
-      if (qcType === 'reminder') {
+      if (qcType === 'expense') {
+        const amt = parseFloat(v1);
+        if (!amt || amt <= 0) { showToast('請輸入正確金額'); return; }
+        state.expenses.unshift({ id: Date.now(), date: document.getElementById('qcDate').value || addDaysFromToday(0), category: document.getElementById('qcCat').value, amount: Math.round(amt), note: document.getElementById('qcNote').value.trim() || document.getElementById('qcCat').value });
+      } else if (qcType === 'reminder') {
         state.reminders.push({ id: Date.now(), title: v1, category: document.getElementById('qcCat').value, note: document.getElementById('qcNote').value.trim(), dueDate: document.getElementById('qcDate').value || addDaysFromToday(7) });
       } else if (qcType === 'proj') {
         state.projects.unshift({ id: Date.now(), name: v1, progress: Math.min(100, Math.max(0, parseInt(document.getElementById('qcProg').value || '10', 10))), dueDate: document.getElementById('qcDate').value || '' });
@@ -810,7 +1153,7 @@
       } else {
         state.tasks.unshift({ id: Date.now(), text: v1, tag: document.getElementById('qcTag').value, done: false });
       }
-      saveState(true); renderAll(); document.getElementById('quickModal').classList.remove('open'); showToast('已加入並同步');
+      saveState(true); renderAll(); document.getElementById('quickModal').classList.remove('open'); showToast('已加入並同步至雲端');
     }
 
     function closeModalOnBackdrop(e, id) { if (e.target.id === id) document.getElementById(id).classList.remove('open'); }
@@ -832,16 +1175,18 @@
 
     async function syncWithGAS() {
       const url = localStorage.getItem(GAS_URL_KEY);
-      if (!url) { showToast('尚未設定 GAS 網址，請至「設定」分頁貼上'); return; }
+      if (!url) { showToast('尚未設定 GAS 網址，請點右上角 ⚙️ 貼上'); return; }
       document.getElementById('syncText').textContent = '同步中...';
       try {
         const sep = url.includes('?') ? '&' : '?';
-        const res = await fetch(`${url}${sep}action=pwa_sync`);
+        const res = await fetch(`${url}${sep}action=pwa_sync&trafficMode=${currentTrafficMode}`);
         const data = await res.json();
         if (data.ok) {
           if (data.stocks && data.stocks.length) state.stocks = data.stocks;
           if (data.meetings && data.meetings.length) state.meetings = data.meetings;
           if (data.dividends) state.dividends = data.dividends;
+          if (data.traffic) state.traffic = data.traffic;
+          if (data.savedState) lastCloudSavedState = data.savedState;
           if (data.weather) {
             const lines = data.weather.split('\n').filter(Boolean);
             applyWeatherLine(lines[0], 'wSanxiaTemp', 'wSanxiaDesc');
@@ -850,7 +1195,7 @@
           saveState(false); renderAll();
           document.getElementById('syncDot').classList.remove('offline');
           document.getElementById('syncText').textContent = `已同步 ${data.syncedAt}`;
-          showToast('✅ 已同步 GAS 最新戰情數據');
+          showToast('✅ 已同步 GAS 戰情與 TDX 路況');
         }
       } catch (err) {
         document.getElementById('syncDot').classList.add('offline');
@@ -859,12 +1204,19 @@
       }
     }
 
+    function restoreFromCloud() {
+      if (!lastCloudSavedState) { showToast('請先按上方同步以取得雲端備份'); return; }
+      if (!confirm('確定要以 Google Sheets 雲端紀錄覆蓋本機資料？')) return;
+      state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), lastCloudSavedState);
+      saveState(false); renderAll(); showToast('☁️ 已從雲端還原全部紀錄');
+    }
+
     async function pushStateToGAS(silent = false) {
       const url = localStorage.getItem(GAS_URL_KEY);
       if (!url) return;
       try {
         await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ source: 'warmpulse_pwa', state }) });
-        if (!silent) showToast('☁️ 已將本機紀錄上傳至 Google Sheets');
+        if (!silent) showToast('☁️ 已上傳至 Google Sheets（含記帳表）');
       } catch (e) {}
     }
 
@@ -872,7 +1224,7 @@
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
       document.getElementById('gasUrlInput').value = localStorage.getItem(GAS_URL_KEY) || '';
       document.getElementById('pwaStatusText').innerHTML = isStandalone
-        ? '✅ <strong>已啟用 iPhone 全螢幕獨立 App 模式 (V2.0)</strong>'
+        ? '✅ <strong>已啟用 iPhone 全螢幕獨立 App 模式 (V2.1 全功能版)</strong>'
         : '💡 目前在瀏覽器檢視。請點擊 Safari 底部 <strong>「分享 (↑)」➔「加入主畫面」</strong>，即可全螢幕使用！';
     }
 
