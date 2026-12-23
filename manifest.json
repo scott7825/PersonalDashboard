@@ -1,0 +1,22 @@
+{
+  "name": "WarmPulse 個人戰情與生活追蹤",
+  "short_name": "WarmPulse",
+  "description": "溫暖科技感個人工作力、生活習慣與台股自選股追蹤 PWA",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14110F",
+  "theme_color": "#14110F",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="WarmPulse" />
+  <meta name="theme-color" content="#14110F" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <title>WarmPulse — 個人戰情與生活追蹤</title>
+  <style>
+    :root {
+      --bg: #14110F;
+      --bg-elevated: rgba(36, 30, 26, 0.72);
+      --bg-card-hover: rgba(46, 38, 32, 0.85);
+      --border: rgba(242, 180, 109, 0.14);
+      --border-strong: rgba(242, 180, 109, 0.30);
+      --text: #F6EFE8;
+      --text-muted: #A99B8E;
+      --text-dim: #73675D;
+      --amber: #F2B46D;
+      --amber-deep: #D98A46;
+      --peach: #E89A63;
+      --teal: #5EC2B7;
+      --up: #F06464;      /* 台股紅漲 */
+      --down: #4CC38A;    /* 台股綠跌 */
+      --safe-top: env(safe-area-inset-top, 44px);
+      --safe-bottom: env(safe-area-inset-bottom, 24px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang TC", "Noto Sans TC", sans-serif;
+      overflow-x: hidden;
+      overscroll-behavior-y: none;
+    }
+
+    /* Warm Ambient Lighting Backdrop */
+    body::before {
+      content: "";
+      position: fixed;
+      top: -120px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 480px;
+      height: 420px;
+      background: radial-gradient(circle, rgba(242, 168, 92, 0.16) 0%, rgba(232, 132, 74, 0.06) 45%, transparent 72%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 460px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding: calc(var(--safe-top) + 12px) 16px calc(var(--safe-bottom) + 96px);
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 18px;
+    }
+    .header-title {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      background: linear-gradient(135deg, #FFF7EE 0%, #F2B46D 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .header-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(242, 180, 109, 0.10);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--amber);
+      cursor: pointer;
+    }
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--teal);
+      box-shadow: 0 0 8px var(--teal);
+    }
+    .sync-dot.offline {
+      background: var(--amber);
+      box-shadow: 0 0 8px var(--amber);
+    }
+
+    /* Glass Card */
+    .card {
+      background: var(--bg-elevated);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      color: var(--amber);
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(242, 180, 109, 0.14);
+      color: var(--amber);
+      border: 1px solid rgba(242, 180, 109, 0.22);
+    }
+    .badge.work { background: rgba(242, 180, 109, 0.15); color: #F5C384; }
+    .badge.life { background: rgba(94, 194, 183, 0.15); color: #7AD6CC; border-color: rgba(94, 194, 183, 0.25); }
+    .badge.urgent { background: rgba(240, 100, 100, 0.18); color: #FF8C8C; border-color: rgba(240, 100, 100, 0.3); }
+
+    /* Weather & Commute */
+    .weather-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .weather-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+    .weather-loc { font-size: 11px; color: var(--text-muted); }
+    .weather-temp { font-size: 18px; font-weight: 700; margin-top: 2px; color: var(--text); }
+    .weather-desc { font-size: 11px; color: var(--amber); margin-top: 2px; }
+    .commute-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .status-green { color: var(--down); font-weight: 600; }
+
+    /* MIT Tasks */
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      cursor: pointer;
+    }
+    .task-item:last-child { border-bottom: none; }
+    .checkbox {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      border: 1.5px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+    .checkbox.checked {
+      background: linear-gradient(135deg, var(--amber), var(--amber-deep));
+      border-color: var(--amber);
+      color: #1A1410;
+      font-weight: 800;
+      box-shadow: 0 0 12px rgba(242, 180, 109, 0.4);
+    }
+    .task-text {
+      flex: 1;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+    .task-text.done {
+      text-decoration: line-through;
+      color: var(--text-dim);
+    }
+
+    /* Timeline */
+    .timeline {
+      position: relative;
+      padding-left: 16px;
+    }
+    .timeline::before {
+      content: "";
+      position: absolute;
+      left: 4px;
+      top: 6px;
+      bottom: 6px;
+      width: 1.5px;
+      background: linear-gradient(180deg, var(--amber) 0%, rgba(242, 180, 109, 0.12) 100%);
+    }
+    .tl-item {
+      position: relative;
+      margin-bottom: 14px;
+    }
+    .tl-item:last-child { margin-bottom: 0; }
+    .tl-dot {
+      position: absolute;
+      left: -15.5px;
+      top: 4px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 8px rgba(242, 180, 109, 0.7);
+    }
+    .tl-time { font-size: 12px; color: var(--amber); font-weight: 600; }
+    .tl-title { font-size: 14px; color: var(--text); margin-top: 2px; }
+    .tl-loc { font-size: 12px; color: var(--text-muted); }
+
+    /* Progress Bars */
+    .proj-item { margin-bottom: 14px; }
+    .proj-item:last-child { margin-bottom: 0; }
+    .proj-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+    .proj-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .proj-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--amber-deep), var(--amber));
+      box-shadow: 0 0 10px rgba(242, 180, 109, 0.45);
+      transition: width 0.25s ease;
+    }
+
+    /* Habit Heatmap */
+    .habit-header-days {
+      display: grid;
+      grid-template-columns: 95px repeat(7, 1fr);
+      gap: 5px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+    .habit-row {
+      display: grid;
+      grid-template-columns: 95px repeat(7, 1fr);
+      gap: 5px;
+      align-items: center;
+      margin-bottom: 7px;
+    }
+    .habit-name {
+      font-size: 13px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .habit-cell {
+      aspect-ratio: 1;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .habit-cell.on {
+      background: linear-gradient(135deg, #F5C384, #D98A46);
+      box-shadow: 0 0 8px rgba(242, 180, 109, 0.35);
+      border-color: rgba(255, 224, 180, 0.5);
+    }
+
+    /* Bills */
+    .bill-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .bill-row:last-child { border-bottom: none; }
+    .bill-title { font-size: 14px; font-weight: 500; }
+    .bill-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    /* Watchlist */
+    .search-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .input {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .input:focus { border-color: var(--amber); }
+    .btn-amber {
+      background: linear-gradient(135deg, #F5C384, #D98A46);
+      color: #1A1410;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(242, 180, 109, 0.25);
+    }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .dividend-banner {
+      background: linear-gradient(90deg, rgba(242, 180, 109, 0.16), rgba(217, 138, 70, 0.06));
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #F9D4A3;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .stock-row {
+      display: grid;
+      grid-template-columns: 1.25fr 0.8fr 0.95fr;
+      align-items: center;
+      padding: 12px 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      cursor: pointer;
+    }
+    .stock-row:last-child { border-bottom: none; }
+    .stock-code { font-size: 15px; font-weight: 700; }
+    .stock-name { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .stock-price { text-align: right; font-size: 15px; font-weight: 700; }
+    .stock-pct { text-align: right; font-size: 12px; font-weight: 600; margin-top: 2px; }
+    .up { color: var(--up); }
+    .down { color: var(--down); }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: calc(var(--safe-bottom) + 10px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 28px);
+      max-width: 432px;
+      height: 64px;
+      background: rgba(28, 23, 20, 0.86);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--border-strong);
+      border-radius: 24px;
+      display: grid;
+      grid-template-columns: 1fr 1fr 64px 1fr 1fr;
+      align-items: center;
+      padding: 0 8px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.55);
+      z-index: 50;
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 10px;
+      cursor: pointer;
+      padding: 6px 0;
+    }
+    .nav-btn.active { color: var(--amber); font-weight: 600; }
+    .nav-icon { font-size: 19px; line-height: 1; }
+    .fab-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .fab {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #FAD09A 0%, #E08E45 100%);
+      color: #1A1410;
+      font-size: 28px;
+      font-weight: 600;
+      line-height: 1;
+      transform: translateY(-10px);
+      box-shadow: 0 8px 24px rgba(242, 168, 92, 0.5);
+      cursor: pointer;
+    }
+
+    /* Modals / Drawers */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 8, 7, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 100;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .sheet {
+      width: 100%;
+      max-width: 460px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #1D1815;
+      border-top: 1px solid var(--border-strong);
+      border-radius: 26px 26px 0 0;
+      padding: 20px 18px calc(var(--safe-bottom) + 22px);
+      animation: slideUp 0.22s ease-out;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .sheet-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.2);
+      margin: 0 auto 14px;
+    }
+    .orderbook-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 10px 0 14px;
+    }
+    .ob-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      margin-bottom: 4px;
+      position: relative;
+      overflow: hidden;
+    }
+    .ob-bid { background: rgba(240, 100, 100, 0.14); color: #FFA3A3; }
+    .ob-ask { background: rgba(76, 195, 138, 0.14); color: #8DE5B8; }
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .field-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      display: block;
+    }
+    textarea.input {
+      width: 100%;
+      min-height: 76px;
+      resize: vertical;
+      font-family: inherit;
+    }
+    .tab-page { display: none; }
+    .tab-page.active { display: block; }
+    .toast {
+      position: fixed;
+      top: calc(var(--safe-top) + 10px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(34, 28, 24, 0.95);
+      border: 1px solid var(--amber);
+      color: var(--amber);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      z-index: 200;
+      display: none;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <div class="header">
+      <div>
+        <div id="pageTitle" class="header-title">TODAY</div>
+        <div id="pageSub" class="header-sub">載入日期中...</div>
+      </div>
+      <button class="sync-pill" onclick="syncWithGAS()">
+        <span id="syncDot" class="sync-dot offline"></span>
+        <span id="syncText">本機模式</span>
+      </button>
+    </div>
+
+    <!-- TAB 1: TODAY DASHBOARD -->
+    <section id="tab-today" class="tab-page active">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🌤️ 雙區氣象與通勤路況</div>
+          <span class="badge">三峽 ↔ 內湖</span>
+        </div>
+        <div class="weather-grid" id="weatherGrid">
+          <div class="weather-box">
+            <div class="weather-loc">新北市三峽區</div>
+            <div class="weather-temp" id="wSanxiaTemp">17°C</div>
+            <div class="weather-desc" id="wSanxiaDesc">多雲時陰・降雨 30%</div>
+          </div>
+          <div class="weather-box">
+            <div class="weather-loc">台北市內湖區</div>
+            <div class="weather-temp" id="wNeihuTemp">16°C</div>
+            <div class="weather-desc" id="wNeihuDesc">陰短暫雨・降雨 50%</div>
+          </div>
+        </div>
+        <div class="commute-bar">
+          <span>🚗 國三北上 ➔ 南港 ➔ 仁寶</span>
+          <span class="status-green">● 順暢約 38 分</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🎯 今日核心焦點 (MIT)</div>
+          <span id="mitCounter" class="badge">0/3</span>
+        </div>
+        <div id="mitList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🗓️ COMPAL OUTLOOK 會議時間軸</div>
+          <span class="badge">WorkCalendar</span>
+        </div>
+        <div id="meetingTimeline" class="timeline"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: WORK & LIFE TRACKER -->
+    <section id="tab-track" class="tab-page">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📊 工作與專案進度（點擊進度條 +10%）</div>
+        </div>
+        <div id="projectList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🔥 習慣打卡熱力圖</div>
+          <span id="streakBadge" class="badge">本週打卡</span>
+        </div>
+        <div class="habit-header-days">
+          <div></div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div><div>日</div>
+        </div>
+        <div id="habitGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🧾 帳單與定期保養倒數</div>
+          <span class="badge urgent">到期提醒</span>
+        </div>
+        <div id="billList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TAIWAN STOCK WATCHLIST -->
+    <section id="tab-watchlist" class="tab-page">
+      <div class="search-bar">
+        <input id="stockAddInput" class="input" type="text" placeholder="輸入台股代號新增 (例: 2330)" />
+        <button class="btn-amber" onclick="addCustomStock()">＋ 新增</button>
+      </div>
+
+      <div id="dividendBanner" class="dividend-banner">
+        <span>⚡</span>
+        <span id="dividendText">除權息提醒：連上 GAS 後自動同步證交所 TWT48U 預告</span>
+      </div>
+
+      <div class="card" style="padding: 8px 14px;">
+        <div class="card-header" style="padding-top: 6px;">
+          <div class="card-title">📈 台股自選清單（點選看五檔與筆記）</div>
+          <span id="stockCountBadge" class="badge">8 檔</span>
+        </div>
+        <div id="stockList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SETTINGS & GAS SYNC -->
+    <section id="tab-settings" class="tab-page">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🔗 GOOGLE APPS SCRIPT 戰情連線</div>
+        </div>
+        <label class="field-label">貼上您的 GAS Web App (/exec) 網址：</label>
+        <input id="gasUrlInput" class="input" style="width:100%; margin-bottom:10px;" placeholder="https://script.google.com/macros/s/.../exec" />
+        <div style="display:flex; gap:8px;">
+          <button class="btn-amber" style="flex:1;" onclick="saveGasUrlAndSync()">儲存並立即同步</button>
+          <button class="btn-ghost" onclick="pushStateToGAS()">上傳本機資料</button>
+        </div>
+        <p style="font-size:12px; color:var(--text-muted); margin-top:10px; line-height:1.5;">
+          連線後將自動同步：8 檔自選股即時五檔報價、除權息預告、三峽/內湖氣象、Compal WorkCalendar 會議，並把任務、習慣與持股筆記雙向備份到您的 Google Sheets。
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📱 iPhone 15 Pro 運作狀態</div>
+        </div>
+        <div id="pwaStatusText" style="font-size:13px; color:var(--text-muted); line-height:1.6;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">💾 本機備份管理</div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-ghost" style="flex:1;" onclick="exportBackup()">匯出 JSON 備份</button>
+          <button class="btn-ghost" style="color:#FF8C8C;" onclick="resetDemoData()">重設預設值</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Bottom Floating Glass Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="today" onclick="switchTab('today', this)">
+      <span class="nav-icon">☀️</span><span>今日</span>
+    </button>
+    <button class="nav-btn" data-tab="track" onclick="switchTab('track', this)">
+      <span class="nav-icon">🔥</span><span>追蹤</span>
+    </button>
+    <div class="fab-wrap">
+      <button class="fab" onclick="openQuickCapture()">＋</button>
+    </div>
+    <button class="nav-btn" data-tab="watchlist" onclick="switchTab('watchlist', this)">
+      <span class="nav-icon">📈</span><span>自選股</span>
+    </button>
+    <button class="nav-btn" data-tab="settings" onclick="switchTab('settings', this)">
+      <span class="nav-icon">⚙️</span><span>設定</span>
+    </button>
+  </nav>
+
+  <!-- Quick Capture Bottom Sheet -->
+  <div id="quickModal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'quickModal')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="card-title" style="margin-bottom:12px;">⚡ 秒速捕獲 (Quick Capture)</div>
+      <div style="display:flex; gap:6px; margin-bottom:12px;">
+        <button id="qcTypeTask" class="btn-amber" style="flex:1;" onclick="setQcType('task')">焦點任務</button>
+        <button id="qcTypeBill" class="btn-ghost" style="flex:1;" onclick="setQcType('bill')">帳單倒數</button>
+        <button id="qcTypeProj" class="btn-ghost" style="flex:1;" onclick="setQcType('proj')">專案追蹤</button>
+      </div>
+      <label class="field-label" id="qcLabel1">事項內容</label>
+      <input id="qcInput1" class="input" style="width:100%; margin-bottom:10px;" placeholder="例：回覆供應商報價單..." />
+      <label class="field-label" id="qcLabel2">分類 (Work / Life)</label>
+      <input id="qcInput2" class="input" style="width:100%; margin-bottom:14px;" placeholder="Work" />
+      <button class="btn-amber" style="width:100%; padding:12px;" onclick="submitQuickCapture()">立即加入</button>
+    </div>
+  </div>
+
+  <!-- Stock Detail & Investment Note Sheet -->
+  <div id="stockModal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'stockModal')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
+        <div>
+          <div id="sdTitle" style="font-size:20px; font-weight:700;">2324 仁寶</div>
+          <div id="sdMeta" style="font-size:12px; color:var(--text-muted); margin-top:2px;">最高 -- | 最低 -- | 量 -- 張</div>
+        </div>
+        <div style="text-align:right;">
+          <div id="sdPrice" style="font-size:22px; font-weight:800;">--</div>
+          <div id="sdPct" style="font-size:13px; font-weight:600;">--</div>
+        </div>
+      </div>
+
+      <div class="card-title" style="margin-bottom:6px;">委買委賣五檔 (Order Book)</div>
+      <div class="orderbook-grid">
+        <div id="sdBids"></div>
+        <div id="sdAsks"></div>
+      </div>
+
+      <div class="card-title" style="margin-bottom:8px;">個人持股成本與目標價試算</div>
+      <div class="field-grid">
+        <div>
+          <label class="field-label">買進均價 (NT$)</label>
+          <input id="sdCost" class="input" style="width:100%;" type="number" step="0.05" oninput="updateStockPnLPreview()" />
+        </div>
+        <div>
+          <label class="field-label">持有張數</label>
+          <input id="sdShares" class="input" style="width:100%;" type="number" step="0.1" oninput="updateStockPnLPreview()" />
+        </div>
+        <div>
+          <label class="field-label">目標停利價</label>
+          <input id="sdTarget" class="input" style="width:100%;" type="number" step="0.05" />
+        </div>
+        <div>
+          <label class="field-label">停損警示價</label>
+          <input id="sdStop" class="input" style="width:100%;" type="number" step="0.05" />
+        </div>
+      </div>
+      <div id="sdPnlBox" style="font-size:13px; padding:9px 12px; border-radius:10px; background:rgba(255,255,255,0.04); margin-bottom:12px;">
+        未實現損益試算：請輸入成本與張數
+      </div>
+
+      <label class="field-label">個人操作筆記（買進理由 / 觀察重點）</label>
+      <textarea id="sdNote" class="input" placeholder="記錄這檔股票的波段目標或除息策略..."></textarea>
+
+      <div style="display:flex; gap:8px; margin-top:14px;">
+        <button class="btn-amber" style="flex:1; padding:12px;" onclick="saveStockNote()">儲存筆記並同步</button>
+        <button class="btn-ghost" style="color:#FF8C8C;" onclick="removeCurrentStock()">移除自選</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'warmpulse_state_v1';
+    const GAS_URL_KEY = 'warmpulse_gas_url';
+
+    const DEFAULT_STATE = {
+      tasks: [
+        { id: 1, text: '完成 Q4 專案進度報告與簡報確認', tag: 'Work', done: false },
+        { id: 2, text: '回覆供應商報價與交期確認信', tag: 'Work', done: true },
+        { id: 3, text: '下班後運動 45 分鐘', tag: 'Life', done: false }
+      ],
+      meetings: [
+        { time: '10:30 - 11:30', title: 'Weekly Sync 部門週會', location: 'Conf Room 401' },
+        { time: '13:30 - 14:15', title: '專案進度 Review', location: 'Teams 線上' },
+        { time: '16:00 - 16:30', title: '主管 1-on-1 Catch-up', location: '仁寶大樓' }
+      ],
+      projects: [
+        { id: 1, name: 'Q4 產品量產專案追蹤', progress: 78 },
+        { id: 2, name: '個人年度理財與配置檢視', progress: 45 }
+      ],
+      habits: [
+        { id: 1, name: '喝水 2.5L', days: [1, 1, 1, 1, 0, 0, 0] },
+        { id: 2, name: '閱讀 / 學習', days: [1, 0, 1, 1, 0, 0, 0] },
+        { id: 3, name: '運動 45 分', days: [0, 1, 1, 0, 0, 0, 0] }
+      ],
+      bills: [
+        { id: 1, title: '信用卡帳單繳費', amount: 'NT$14,280', daysLeft: 3 },
+        { id: 2, title: '居家水電費扣繳', amount: 'NT$2,150', daysLeft: 6 },
+        { id: 3, title: '汽車定期保養預約', amount: '進廠檢查', daysLeft: 12 }
+      ],
+      stockCodes: ['2324', '2312', '00882', '3481', '2002', '1727', '3176', '5452'],
+      stocks: [
+        { code: '2324', name: '仁寶', price: 36.20, change: 0.85, changePct: 2.41, high: 36.45, low: 35.60, volume: 18420, bids: [{price:36.15,vol:420},{price:36.10,vol:680}], asks: [{price:36.25,vol:310},{price:36.30,vol:520}] },
+        { code: '2312', name: '金寶', price: 21.40, change: 0.25, changePct: 1.18, high: 21.60, low: 21.10, volume: 9520, bids: [{price:21.35,vol:220}], asks: [{price:21.45,vol:190}] },
+        { code: '00882', name: '中信中國高股息', price: 11.85, change: -0.07, changePct: -0.59, high: 11.94, low: 11.80, volume: 14210, bids: [{price:11.84,vol:850}], asks: [{price:11.86,vol:620}] },
+        { code: '3481', name: '群創', price: 15.30, change: 0.12, changePct: 0.79, high: 15.45, low: 15.15, volume: 32100, bids: [{price:15.25,vol:1540}], asks: [{price:15.35,vol:1280}] },
+        { code: '2002', name: '中鋼', price: 23.15, change: -0.08, changePct: -0.34, high: 23.30, low: 23.05, volume: 11300, bids: [{price:23.10,vol:920}], asks: [{price:23.20,vol:740}] },
+        { code: '1727', name: '中華化', price: 38.40, change: 1.20, changePct: 3.23, high: 38.80, low: 37.50, volume: 3120, bids: [{price:38.35,vol:85}], asks: [{price:38.45,vol:92}] },
+        { code: '3176', name: '基亞', price: 42.10, change: 0.65, changePct: 1.57, high: 42.50, low: 41.60, volume: 1280, bids: [{price:42.05,vol:32}], asks: [{price:42.15,vol:45}] },
+        { code: '5452', name: '佶優', price: 18.65, change: -0.04, changePct: -0.21, high: 18.80, low: 18.55, volume: 890, bids: [{price:18.60,vol:40}], asks: [{price:18.70,vol:55}] }
+      ],
+      stockNotes: {
+        '2324': { cost: 32.5, shares: 5, target: 42.0, stop: 29.0, note: 'AI PC 題材觀察，拉回 33-34 區間分批評估。' }
+      },
+      dividends: []
+    };
+
+    let state = loadState();
+    let qcType = 'task';
+    let activeStockCode = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? Object.assign({}, DEFAULT_STATE, JSON.parse(raw)) : JSON.parse(JSON.stringify(DEFAULT_STATE));
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function saveState(pushCloud = false) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (pushCloud) pushStateToGAS(true);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2400);
+    }
+
+    function formatDateHeader() {
+      const d = new Date();
+      const days = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+      document.getElementById('pageSub').textContent = `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${days[d.getDay()]}`;
+    }
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      const titles = { today: 'TODAY', track: 'TRACK', watchlist: 'WATCHLIST', settings: 'SETTINGS' };
+      document.getElementById('pageTitle').textContent = titles[tab] || 'WARMPULSE';
+    }
+
+    function renderAll() {
+      formatDateHeader();
+      renderTasks();
+      renderMeetings();
+      renderProjects();
+      renderHabits();
+      renderBills();
+      renderStocks();
+      renderPwaStatus();
+    }
+
+    function renderTasks() {
+      const box = document.getElementById('mitList');
+      const doneCount = state.tasks.filter(t => t.done).length;
+      document.getElementById('mitCounter').textContent = `${doneCount}/${state.tasks.length}`;
+      box.innerHTML = state.tasks.map(t => `
+        <div class="task-item" onclick="toggleTask(${t.id})">
+          <div class="checkbox ${t.done ? 'checked' : ''}">${t.done ? '✓' : ''}</div>
+          <div class="task-text ${t.done ? 'done' : ''}">${t.text}</div>
+          <span class="badge ${t.tag === 'Life' ? 'life' : 'work'}">${t.tag}</span>
+        </div>
+      `).join('');
+    }
+
+    function toggleTask(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (t) { t.done = !t.done; saveState(true); renderTasks(); }
+    }
+
+    function renderMeetings() {
+      const box = document.getElementById('meetingTimeline');
+      if (!state.meetings || state.meetings.length === 0) {
+        box.innerHTML = '<div style="font-size:13px; color:var(--text-muted);">今日無排定工作會議</div>';
+        return;
+      }
+      box.innerHTML = state.meetings.map(m => `
+        <div class="tl-item">
+          <div class="tl-dot"></div>
+          <div class="tl-time">${m.time}</div>
+          <div class="tl-title">${m.title}</div>
+          <div class="tl-loc">${m.location || ''}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderProjects() {
+      const box = document.getElementById('projectList');
+      box.innerHTML = state.projects.map(p => `
+        <div class="proj-item">
+          <div class="proj-top">
+            <span>${p.name}</span>
+            <span style="color:var(--amber); font-weight:700;">${p.progress}%</span>
+          </div>
+          <div class="proj-track" onclick="bumpProject(${p.id})">
+            <div class="proj-fill" style="width:${p.progress}%"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function bumpProject(id) {
+      const p = state.projects.find(x => x.id === id);
+      if (p) {
+        p.progress = p.progress >= 100 ? 0 : Math.min(100, p.progress + 10);
+        saveState(true);
+        renderProjects();
+      }
+    }
+
+    function renderHabits() {
+      const box = document.getElementById('habitGrid');
+      let totalOn = 0;
+      box.innerHTML = state.habits.map(h => {
+        totalOn += h.days.filter(Boolean).length;
+        return `
+          <div class="habit-row">
+            <div class="habit-name">${h.name}</div>
+            ${h.days.map((v, idx) => `<div class="habit-cell ${v ? 'on' : ''}" onclick="toggleHabit(${h.id}, ${idx})"></div>`).join('')}
+          </div>
+        `;
+      }).join('');
+      document.getElementById('streakBadge').textContent = `本週完成 ${totalOn} 次`;
+    }
+
+    function toggleHabit(id, dayIdx) {
+      const h = state.habits.find(x => x.id === id);
+      if (h) { h.days[dayIdx] = h.days[dayIdx] ? 0 : 1; saveState(true); renderHabits(); }
+    }
+
+    function renderBills() {
+      const box = document.getElementById('billList');
+      const sorted = [...state.bills].sort((a, b) => a.daysLeft - b.daysLeft);
+      box.innerHTML = sorted.map(b => `
+        <div class="bill-row" onclick="removeBill(${b.id})">
+          <div>
+            <div class="bill-title">${b.title}</div>
+            <div class="bill-sub">${b.amount}・點擊標記已處理</div>
+          </div>
+          <span class="badge ${b.daysLeft <= 3 ? 'urgent' : ''}">剩 ${b.daysLeft} 天</span>
+        </div>
+      `).join('');
+    }
+
+    function removeBill(id) {
+      if (!confirm('將此帳單/保養項目標記為已完成並移除？')) return;
+      state.bills = state.bills.filter(b => b.id !== id);
+      saveState(true);
+      renderBills();
+      showToast('已標記完成');
+    }
+
+    function sparklineSvg(isUp) {
+      const color = isUp ? '#F06464' : '#4CC38A';
+      const path = isUp
+        ? 'M2,22 L12,18 L22,20 L34,11 L46,14 L58,6 L70,8'
+        : 'M2,8 L14,11 L24,9 L36,16 L48,14 L60,21 L70,19';
+      return `<svg width="72" height="28" viewBox="0 0 72 28"><path d="${path}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    }
+
+    function renderStocks() {
+      document.getElementById('stockCountBadge').textContent = `${state.stocks.length} 檔`;
+      if (state.dividends && state.dividends.length > 0) {
+        document.getElementById('dividendText').textContent = '除權息提醒：' + state.dividends.join(' ｜ ');
+      }
+      const box = document.getElementById('stockList');
+      box.innerHTML = state.stocks.map(s => {
+        const isUp = s.changePct >= 0;
+        const cls = isUp ? 'up' : 'down';
+        const sign = isUp ? '+' : '';
+        return `
+          <div class="stock-row" onclick="openStockDetail('${s.code}')">
+            <div>
+              <div class="stock-code">${s.code} <span style="font-weight:500; font-size:13px;">${s.name}</span></div>
+              <div class="stock-name">量 ${s.volume || '--'} 張</div>
+            </div>
+            <div style="display:flex; justify-content:center;">${sparklineSvg(isUp)}</div>
+            <div>
+              <div class="stock-price">NT$${Number(s.price).toFixed(2)}</div>
+              <div class="stock-pct ${cls}">${sign}${Number(s.changePct).toFixed(2)}%</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addCustomStock() {
+      const input = document.getElementById('stockAddInput');
+      const code = input.value.trim().toUpperCase();
+      if (!/^[0-9]{4,6}[A-Za-z]?$/.test(code)) {
+        showToast('請輸入正確 4~6 碼台股代號');
+        return;
+      }
+      if (state.stockCodes.includes(code)) {
+        showToast(`${code} 已在自選清單中`);
+        return;
+      }
+      state.stockCodes.unshift(code);
+      state.stocks.unshift({
+        code, name: '待同步報價', price: 0, change: 0, changePct: 0, high: 0, low: 0, volume: 0, bids: [], asks: []
+      });
+      input.value = '';
+      saveState(true);
+      renderStocks();
+      showToast(`已新增 ${code}，同步 GAS 即可抓取即時價`);
+      if (localStorage.getItem(GAS_URL_KEY)) syncWithGAS();
+    }
+
+    function openStockDetail(code) {
+      activeStockCode = code;
+      const s = state.stocks.find(x => x.code === code);
+      if (!s) return;
+      const note = state.stockNotes[code] || { cost: '', shares: '', target: '', stop: '', note: '' };
+
+      document.getElementById('sdTitle').textContent = `${s.code} ${s.name}`;
+      document.getElementById('sdMeta').textContent = `最高 ${s.high || '--'} ｜ 最低 ${s.low || '--'} ｜ 成交量 ${s.volume || '--'} 張`;
+      document.getElementById('sdPrice').textContent = `NT$${Number(s.price).toFixed(2)}`;
+      const isUp = s.changePct >= 0;
+      const pctEl = document.getElementById('sdPct');
+      pctEl.className = isUp ? 'up' : 'down';
+      pctEl.textContent = `${isUp ? '▲ +' : '▼ '}${Number(s.change || 0).toFixed(2)} (${isUp ? '+' : ''}${Number(s.changePct).toFixed(2)}%)`;
+
+      const bidsHtml = (s.bids && s.bids.length ? s.bids : [{price:'--', vol:'--'}]).map(b =>
+        `<div class="ob-row ob-bid"><span>買 ${b.price}</span><span>${b.vol}張</span></div>`
+      ).join('');
+      const asksHtml = (s.asks && s.asks.length ? s.asks : [{price:'--', vol:'--'}]).map(a =>
+        `<div class="ob-row ob-ask"><span>賣 ${a.price}</span><span>${a.vol}張</span></div>`
+      ).join('');
+      document.getElementById('sdBids').innerHTML = bidsHtml;
+      document.getElementById('sdAsks').innerHTML = asksHtml;
+
+      document.getElementById('sdCost').value = note.cost || '';
+      document.getElementById('sdShares').value = note.shares || '';
+      document.getElementById('sdTarget').value = note.target || '';
+      document.getElementById('sdStop').value = note.stop || '';
+      document.getElementById('sdNote').value = note.note || '';
+      updateStockPnLPreview();
+
+      document.getElementById('stockModal').classList.add('open');
+    }
+
+    function updateStockPnLPreview() {
+      const s = state.stocks.find(x => x.code === activeStockCode);
+      const cost = parseFloat(document.getElementById('sdCost').value);
+      const shares = parseFloat(document.getElementById('sdShares').value);
+      const box = document.getElementById('sdPnlBox');
+      if (!s || !cost || !shares || !s.price) {
+        box.innerHTML = '未實現損益試算：請輸入買進均價與持有張數';
+        return;
+      }
+      const pnl = (s.price - cost) * shares * 1000;
+      const pct = ((s.price - cost) / cost) * 100;
+      const cls = pnl >= 0 ? 'up' : 'down';
+      box.innerHTML = `未實現損益：<strong class="${cls}">${pnl >= 0 ? '+' : ''}NT$${Math.round(pnl).toLocaleString()} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)</strong>`;
+    }
+
+    function saveStockNote() {
+      if (!activeStockCode) return;
+      state.stockNotes[activeStockCode] = {
+        cost: document.getElementById('sdCost').value,
+        shares: document.getElementById('sdShares').value,
+        target: document.getElementById('sdTarget').value,
+        stop: document.getElementById('sdStop').value,
+        note: document.getElementById('sdNote').value
+      };
+      saveState(true);
+      document.getElementById('stockModal').classList.remove('open');
+      showToast(`已儲存 ${activeStockCode} 操作筆記`);
+    }
+
+    function removeCurrentStock() {
+      if (!activeStockCode) return;
+      if (!confirm(`確定要從自選股移除 ${activeStockCode}？`)) return;
+      state.stockCodes = state.stockCodes.filter(c => c !== activeStockCode);
+      state.stocks = state.stocks.filter(s => s.code !== activeStockCode);
+      saveState(true);
+      renderStocks();
+      document.getElementById('stockModal').classList.remove('open');
+      showToast(`已移除 ${activeStockCode}`);
+    }
+
+    /* Quick Capture */
+    function openQuickCapture() {
+      setQcType('task');
+      document.getElementById('qcInput1').value = '';
+      document.getElementById('qcInput2').value = '';
+      document.getElementById('quickModal').classList.add('open');
+    }
+
+    function setQcType(type) {
+      qcType = type;
+      ['Task', 'Bill', 'Proj'].forEach(t => {
+        const el = document.getElementById('qcType' + t);
+        el.className = (t.toLowerCase() === type) ? 'btn-amber' : 'btn-ghost';
+        el.style.flex = '1';
+      });
+      if (type === 'task') {
+        document.getElementById('qcLabel1').textContent = '今日焦點任務內容';
+        document.getElementById('qcInput1').placeholder = '例：整理明日會議簡報';
+        document.getElementById('qcLabel2').textContent = '標籤 (輸入 Work 或 Life)';
+        document.getElementById('qcInput2').placeholder = 'Work';
+      } else if (type === 'bill') {
+        document.getElementById('qcLabel1').textContent = '帳單 / 保養項目名稱';
+        document.getElementById('qcInput1').placeholder = '例：房貸 / 濾心更換';
+        document.getElementById('qcLabel2').textContent = '剩餘天數 (數字)';
+        document.getElementById('qcInput2').placeholder = '5';
+      } else {
+        document.getElementById('qcLabel1').textContent = '專案名稱';
+        document.getElementById('qcInput1').placeholder = '例：新產品導入計畫';
+        document.getElementById('qcLabel2').textContent = '目前進度 % (0-100)';
+        document.getElementById('qcInput2').placeholder = '20';
+      }
+    }
+
+    function submitQuickCapture() {
+      const v1 = document.getElementById('qcInput1').value.trim();
+      const v2 = document.getElementById('qcInput2').value.trim();
+      if (!v1) { showToast('請輸入內容'); return; }
+      if (qcType === 'task') {
+        state.tasks.unshift({ id: Date.now(), text: v1, tag: v2 === 'Life' ? 'Life' : 'Work', done: false });
+      } else if (qcType === 'bill') {
+        state.bills.push({ id: Date.now(), title: v1, amount: '待確認', daysLeft: parseInt(v2 || '7', 10) });
+      } else {
+        state.projects.unshift({ id: Date.now(), name: v1, progress: Math.min(100, Math.max(0, parseInt(v2 || '10', 10))) });
+      }
+      saveState(true);
+      renderAll();
+      document.getElementById('quickModal').classList.remove('open');
+      showToast('已加入並儲存');
+    }
+
+    function closeModalOnBackdrop(e, id) {
+      if (e.target.id === id) document.getElementById(id).classList.remove('open');
+    }
+
+    /* GAS Sync */
+    async function saveGasUrlAndSync() {
+      const url = document.getElementById('gasUrlInput').value.trim();
+      if (!url.startsWith('https://script.google.com/')) {
+        showToast('請貼上正確的 GAS /exec 網址');
+        return;
+      }
+      localStorage.setItem(GAS_URL_KEY, url);
+      await syncWithGAS();
+    }
+
+    async function syncWithGAS() {
+      const url = localStorage.getItem(GAS_URL_KEY);
+      if (!url) {
+        showToast('尚未設定 GAS 網址，請至「設定」分頁貼上');
+        return;
+      }
+      document.getElementById('syncText').textContent = '同步中...';
+      try {
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(`${url}${sep}action=pwa_sync`);
+        const data = await res.json();
+        if (data.ok) {
+          if (data.stocks && data.stocks.length) state.stocks = data.stocks;
+          if (data.meetings && data.meetings.length) state.meetings = data.meetings;
+          if (data.dividends) state.dividends = data.dividends;
+          if (data.weather) {
+            const lines = data.weather.split('\n');
+            if (lines[0]) document.getElementById('wSanxiaDesc').textContent = lines[0].replace(/^.*?:/, '').trim().slice(0, 22);
+            if (lines[1]) document.getElementById('wNeihuDesc').textContent = lines[1].replace(/^.*?:/, '').trim().slice(0, 22);
+          }
+          saveState(false);
+          renderAll();
+          document.getElementById('syncDot').classList.remove('offline');
+          document.getElementById('syncText').textContent = `已同步 ${data.syncedAt}`;
+          showToast('✅ 已同步 GAS 最新戰情數據');
+        }
+      } catch (err) {
+        document.getElementById('syncDot').classList.add('offline');
+        document.getElementById('syncText').textContent = '同步失敗';
+        showToast('連線異常，請確認 GAS 權限設為「所有人」');
+      }
+    }
+
+    async function pushStateToGAS(silent = false) {
+      const url = localStorage.getItem(GAS_URL_KEY);
+      if (!url) return;
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ source: 'warmpulse_pwa', state })
+        });
+        if (!silent) showToast('☁️ 已將本機紀錄上傳至 Google Sheets');
+      } catch (e) {}
+    }
+
+    function renderPwaStatus() {
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      document.getElementById('gasUrlInput').value = localStorage.getItem(GAS_URL_KEY) || '';
+      document.getElementById('pwaStatusText').innerHTML = isStandalone
+        ? '✅ <strong>已啟用 iPhone 全螢幕獨立 App 模式</strong>（已適配動態島與底部安全區）'
+        : '💡 目前在瀏覽器檢視。請點擊 Safari 底部 <strong>「分享 (↑)」➔「加入主畫面」</strong>，即可像原生 App 一樣全螢幕使用！';
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `WarmPulse_Backup_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    }
+
+    function resetDemoData() {
+      if (!confirm('確定要重設回預設範例資料？')) return;
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      saveState(false);
+      renderAll();
+      showToast('已重設為預設值');
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    renderAll();
+    if (localStorage.getItem(GAS_URL_KEY)) syncWithGAS();
+  </script>
+</body>
+</html>
